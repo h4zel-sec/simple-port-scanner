@@ -1,6 +1,5 @@
 # simple-port-scanner
 
-<<<<<<< HEAD
 A multi-technique port scanner written in Python by h4zel.
 
 Version 2.0 is a full rewrite of the original single-script tool into a modular
@@ -111,7 +110,3 @@ control may be illegal in your jurisdiction. You are responsible for how you use
 ## License
 
 MIT — see [LICENSE](LICENSE).
-=======
-##### How it works
-This tool scans port by sending raw packets with SYN flag in a technique known as SYN scan or half-open scan to all ports simutaeneously to the target and have a universal listener waiting to catch all the responses. This approach significantly reduces time by not waiting for individual response. It also has threading capabilities, which also speeds up the process.
->>>>>>> d91fe95932c7e0005e3f69f64b3e9ea84d77e55b
