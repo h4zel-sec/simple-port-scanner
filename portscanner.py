@@ -17,6 +17,7 @@ def main():
     max_workers = args.threads
     scan_mode = args.mode
     check_up = args.no_ping
+    verbosity = args.verbose
 
     all_targets, target_failures = ip_to_range(targets)
 
@@ -44,11 +45,11 @@ def main():
             CORRECT_SCAN_MODE = True
         
 
-    out = Output(verbose=args.verbose)
+    out = Output(verbose=verbosity)
     out.always(f"Starting portscanner.py... ({datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")})") 
     
     findings = scan_port(all_targets, all_ports, max_workers, scan_mode, check_up, out)
-    results = interpret_findings(findings)
+    results = interpret_findings(verbosity, findings)
     out.always(results)
     
     end_time = time.time()

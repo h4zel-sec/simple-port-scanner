@@ -35,7 +35,7 @@ def scan_port(hosts: list, ports: list, workers: int,
     findings = []
     for host in hosts:
         host_str = str(host)
-        open_ports = []
+        port_states = []
         failures = []
         start_time = time.time()
 
@@ -46,7 +46,7 @@ def scan_port(hosts: list, ports: list, workers: int,
                     out.v(1, f"[!] ICMP host discovery failed on {host_str}")
                     failures.append(ERROR_PROBE_FAIL)
                 else:
-                    open_ports = _raw_scan_engine(host, ports, mode, workers, out)
+                    port_states = _raw_scan_engine(host, ports, mode, workers, out)
             except ImportError:
                 out.always(f"{COLOR_RED}[X] scapy is not installed. Install it with: pip install scapy{COLOR_RESET}")
                 sys.exit(1)
@@ -59,7 +59,7 @@ def scan_port(hosts: list, ports: list, workers: int,
                 if check_up and not _icmp_check_host(host, out):
                     failures.append(ERROR_PROBE_FAIL)
                 else:
-                    open_ports = _tcp_scan_engine(host, ports, workers, out)
+                    port_states = _tcp_scan_engine(host, ports, workers, out)
             except ImportError:
                 out.always(f"{COLOR_RED}[X] socket is not installed. Install it with: pip install socket{COLOR_RESET}")
                 sys.exit(1)
@@ -73,7 +73,7 @@ def scan_port(hosts: list, ports: list, workers: int,
                 task="port scan",
                 data={
                     "host": host_str,
-                    "open_ports": open_ports,
+                    "port_states": port_states,
                     "scan_mode": mode,
                     "port_range": ports,
                     "total_ports": len(ports),

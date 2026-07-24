@@ -1,3 +1,4 @@
+import socket
 from models import Finding
 from constants import (
     SCAN_MODE_UDP
@@ -54,13 +55,15 @@ def make_table(headers, rows, title=None):
     lines.append(sep())
     for cell_lines in line_rows:
         lines.extend(fmt_row(cell_lines))
-    lines.append(sep())
+        lines.append(sep())
 
     return "\n".join(lines)
 
-def interpret_findings(findings):
-    headers = ["Host", "Mode", "Open Ports", "Scanned", "Time (s)"]
+def interpret_findings(verbosity, findings):
     rows = []
+    headers = ["Host", "Mode", "Open Ports", "State", "Scanned"]
+    if verbosity >= 1:
+        headers.append("Time (s)")
 
     for f in findings:
         if f.error:
@@ -68,16 +71,37 @@ def interpret_findings(findings):
             continue
 
         data = f.data
-        open_ports = data.get("open_ports", [])
-        rows.append([
-            data.get("host", "unknown"),
+        port_states = sorted(data.get("port_states", []), key=lambda x: x[0])
+        proto = "udp" if data.get("scan_mode") == SCAN_MODE_UDP else "tcp"
+        
+        if port_states:
+            ports_cell = "\n".join(f"{p}/{proto}" for p, _ in port_states) 
+            state_cell = "\n".join(f"{state}" for _, state in port_states)
+        else:
+            ports_cell = "-"
+            state_cell = "-"
+        
+        host = data.get("host", "unknown")
+        
+        try:
+            hostname = socket.gethostbyaddr(host)
+            host_and_name = f"{host}\n({hostname[0]})"
+        except socket.herror:
+            continue
+
+        results = [ 
+            host_and_name,
             data.get("scan_mode", "tcp").upper(),
-            proto = "udp" if data.get("scan_mode") == SCAN_MODE_UDP else "tcp"
-            "\n".join(f"{p}/{proto}"str(p) for p in open_ports) if open_ports else "-", 
-            data.get("total_ports", 0),
-            f"{data.get("time_elapsed", 0.0):.4f}",
-        ])
-    
+            ports_cell,
+            state_cell,
+            data.get("total_ports", 0)
+        ]
+
+        if verbosity >= 1:
+            results.append(f"{data.get("time_elapsed", 0.0):.4f}")
+        
+        rows.append(results)
+
     if rows:
         return make_table(headers, rows, title="Scan Results")
 
