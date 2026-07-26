@@ -42,7 +42,7 @@ def scan_port(hosts: list, ports: list, workers: int,
         if mode in (SCAN_MODE_SYN, SCAN_MODE_XMAS, SCAN_MODE_NULL, SCAN_MODE_FIN, SCAN_MODE_UDP):
             try:
                 out.v(1, f"[*] Starting {mode.upper()} scan on {host_str}...")
-                if check_up and not _icmp_check_host(host, out):
+                if check_up and not _icmp_check_host(host, mode, out):
                     out.v(1, f"[!] ICMP host discovery failed on {host_str}")
                     failures.append(ERROR_PROBE_FAIL)
                 else:
@@ -56,7 +56,7 @@ def scan_port(hosts: list, ports: list, workers: int,
         else:
             try:
                 out.v(1, f"[*] Starting {mode.upper()} scan on {host}...")
-                if check_up and not _icmp_check_host(host, out):
+                if check_up and not _icmp_check_host(host, mode, out):
                     failures.append(ERROR_PROBE_FAIL)
                 else:
                     port_states = _tcp_scan_engine(host, ports, workers, out)

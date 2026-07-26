@@ -71,7 +71,7 @@ def _run_listener(bpf_filter, handler, stop_event):
     return listener
 
 
-def _icmp_check_host(host: str, out) -> bool:
+def _icmp_check_host(host: str, mode, out) -> bool:
     done = threading.Event()
     bpf_filter = BPF_FILTER_ICMP.format(host=host)
     replied = {"up": False}
@@ -79,12 +79,20 @@ def _icmp_check_host(host: str, out) -> bool:
     def _handler(pkt):
         replied["up"] = True
         done.set()
-    
 
-    listener = _run_listener(bpf_filter, _handler, done)
-    send(IP(dst=host) / ICMP(), verbose=0)
-    listener.join(timeout=2)  
-    done.set()
+    if mode == SCAN_MODE_TCP:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_ICMP)
+        s.settimeout(1.0)
+        if s.connect_ex((host, 80)) == 0:
+            out.v(1, f"[+] Host is up. ({host})")
+            replied["up"] = True
+        s.close()
+    
+    else:
+        listener = _run_listener(bpf_filter, _handler, done)
+        send(IP(dst=host) / ICMP(), verbose=0)
+        listener.join(timeout=2)  
+        done.set()
 
     return replied["up"]
 
@@ -221,11 +229,11 @@ def _tcp_scan_engine(host: str, ports: list, workers: int, out) -> list:
     def _check(port):
         s = socket.socket()
         s.settimeout(1.0)
-        if s.connect_ex((str(host), port)) == 0:
+        if s.connect_ex((host_str, port)) == 0:
             out.v(1, f"[+] {host}:{port} is open!")
             open_ports.append(port)
         s.close()
-    
+     
     threads = [threading.Thread(target=_check, args=(p,), daemon=True) for p in ports]
     for t in threads:
         t.start()
@@ -233,4 +241,5 @@ def _tcp_scan_engine(host: str, ports: list, workers: int, out) -> list:
         t.join()
 
     return open_ports
+
 
