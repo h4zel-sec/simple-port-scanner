@@ -223,6 +223,7 @@ def _raw_scan_engine(host: str, ports: list, mode: str, workers: int, out) -> li
 
 def _tcp_scan_engine(host: str, ports: list, workers: int, out) -> list:
     open_ports = []
+    port_states = []
     sem = threading.Semaphore(workers)
     host_str = str(host)
 
@@ -232,6 +233,7 @@ def _tcp_scan_engine(host: str, ports: list, workers: int, out) -> list:
         if s.connect_ex((host_str, port)) == 0:
             out.v(1, f"[+] {host}:{port} is open!")
             open_ports.append(port)
+            port_states.append((port, "open"))
         s.close()
      
     threads = [threading.Thread(target=_check, args=(p,), daemon=True) for p in ports]
@@ -240,6 +242,6 @@ def _tcp_scan_engine(host: str, ports: list, workers: int, out) -> list:
     for t in threads:
         t.join()
 
-    return open_ports
+    return port_states
 
 
